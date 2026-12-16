@@ -1,0 +1,1104 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>အလုပ်ဆင်းရက်နှင့် OT ကြေး တွက်ချက်စက်</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans Myanmar', system-ui, -apple-system, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom scrollbar for log list */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+  <!-- Top Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="clock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 leading-tight">အလုပ်ဆင်းရက်နှင့် OT ကြေး</h1>
+          <p class="text-xs text-slate-500">လစဉ်အလုပ်ချိန်နှင့် အချိန်ပိုကြေး တွက်ချက်မှတ်တမ်း</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btn-export-csv" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>CSV ထုတ်မည်</span>
+        </button>
+        <button id="btn-open-settings" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition shadow-sm">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          <span>နှုန်းထားသတ်မှတ်မည်</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <!-- Summary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>အလုပ်ဆင်းရက်</span>
+          <i data-lucide="calendar-check" class="w-4 h-4 text-emerald-600"></i>
+        </div>
+        <div id="kpi-workdays" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">0 ရက်</div>
+        <div id="kpi-workdays-sub" class="text-xs text-slate-500 mt-1">ခွင့်/ပိတ်ရက် 0 ရက်</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>စုစုပေါင်း OT နာရီ</span>
+          <i data-lucide="timer" class="w-4 h-4 text-indigo-600"></i>
+        </div>
+        <div id="kpi-ot-hours" class="text-xl sm:text-2xl font-bold text-indigo-600 tabular-nums">0 နာရီ</div>
+        <div id="kpi-ot-hours-sub" class="text-xs text-slate-500 mt-1">ပုံမှန် 0h • ပိတ်ရက် 0h</div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+          <span>OT ကြေး စုစုပေါင်း</span>
+          <i data-lucide="coins" class="w-4 h-4 text-amber-600"></i>
+        </div>
+        <div id="kpi-ot-pay" class="text-xl sm:text-2xl font-bold text-amber-600 tabular-nums">0 Ks</div>
+        <div id="kpi-hourly-rate" class="text-xs text-slate-500 mt-1">1 နာရီ: 0 Ks</div>
+      </div>
+
+      <div class="bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-2xl p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between text-indigo-100 text-xs font-medium mb-1">
+          <span>ခန့်မှန်း စုစုပေါင်းဝင်ငွေ</span>
+          <i data-lucide="wallet" class="w-4 h-4 text-indigo-200"></i>
+        </div>
+        <div id="kpi-total-pay" class="text-xl sm:text-2xl font-bold tabular-nums">0 Ks</div>
+        <div id="kpi-base-pay-sub" class="text-xs text-indigo-100 mt-1">အခြေခံလစာ: 0 Ks</div>
+      </div>
+    </section>
+
+    <!-- Main Content Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Interactive Calendar (7 cols) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2">
+            <button id="btn-prev-month" type="button" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition" aria-label="ယခင်လ">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <h2 id="calendar-month-label" class="text-base sm:text-lg font-bold text-slate-900 min-w-[140px] text-center">2026 ဒီဇင်ဘာ</h2>
+            <button id="btn-next-month" type="button" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-600 transition" aria-label="နောက်လ">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="btn-auto-fill" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-lg hover:bg-emerald-100 transition">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>ရုံးတက်ရက် ဖြည့်မည်</span>
+            </button>
+            <button id="btn-clear-month" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>လစာရင်းရှင်းမည်</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="flex flex-wrap items-center gap-3 text-xs text-slate-600 pb-1 border-b border-slate-100">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>အလုပ်ဆင်း</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>OT ပါ</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>ပိတ်ရက် OT</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>ရုံးပိတ်ရက် OT</span>
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-300"></span>ခွင့်/နားရက်</span>
+        </div>
+
+        <!-- Weekday Headers -->
+        <div class="grid grid-cols-7 gap-1.5 text-center text-xs font-semibold text-slate-500">
+          <div class="py-1 text-rose-500">တနင်္ဂနွေ</div>
+          <div class="py-1">တနင်္လာ</div>
+          <div class="py-1">အင်္ဂါ</div>
+          <div class="py-1">ဗုဒ္ဓဟူး</div>
+          <div class="py-1">ကြာသပတေး</div>
+          <div class="py-1">သောကြာ</div>
+          <div class="py-1 text-amber-600">စနေ</div>
+        </div>
+
+        <!-- Calendar Days Grid -->
+        <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+
+        <p class="text-xs text-slate-400 text-center pt-1">ရက်စွဲတစ်ခုခုကို နှိပ်ပြီး အလုပ်ဆင်းရက်နှင့် OT နာရီ ထည့်သွင်းနိုင်ပါသည်။</p>
+      </section>
+
+      <!-- Right: Chart & Monthly Log (5 cols) -->
+      <div class="lg:col-span-5 space-y-6">
+        <!-- Chart Card -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">လစဉ် OT နာရီ ခွဲခြမ်းစိတ်ဖြာမှု</h3>
+            <span id="chart-badge" class="text-xs font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">0 နာရီ</span>
+          </div>
+          <div class="relative h-56">
+            <canvas id="ot-chart"></canvas>
+          </div>
+        </section>
+
+        <!-- Recent / Monthly Entries List -->
+        <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">မှတ်တမ်းတင်ထားသော ရက်များ</h3>
+            <span id="log-count" class="text-xs text-slate-500">0 ခု</span>
+          </div>
+          <div id="log-list" class="space-y-2 max-h-72 overflow-y-auto custom-scroll pr-1">
+            <!-- Populated by JS -->
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- Day Entry Modal -->
+  <div id="day-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="modal-date-title" class="text-base font-bold text-slate-900">2026-12-16</h3>
+          <p class="text-xs text-slate-500">အလုပ်ဆင်းမှုနှင့် OT နာရီ ဖြည့်သွင်းပါ</p>
+        </div>
+        <button id="btn-close-day-modal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <!-- Day Type -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">နေ့အမျိုးအစား</label>
+          <div class="grid grid-cols-2 gap-2" id="day-type-options">
+            <button type="button" data-type="work" class="day-type-btn px-3 py-2.5 rounded-xl border text-xs font-medium text-left transition">
+              <div class="font-semibold">ပုံမှန်အလုပ်ဆင်း</div>
+              <div class="text-[11px] opacity-75">OT <span class="mult-weekday">1.5</span>x (<span class="rate-weekday">S$12.59</span>)</div>
+            </button>
+            <button type="button" data-type="weekend" class="day-type-btn px-3 py-2.5 rounded-xl border text-xs font-medium text-left transition">
+              <div class="font-semibold">ပိတ်ရက် OT ဆင်း</div>
+              <div class="text-[11px] opacity-75">OT <span class="mult-weekend">2.0</span>x (<span class="rate-weekend">S$16.78</span>)</div>
+            </button>
+            <button type="button" data-type="holiday" class="day-type-btn px-3 py-2.5 rounded-xl border text-xs font-medium text-left transition">
+              <div class="font-semibold">ရုံးပိတ်ရက် OT</div>
+              <div class="text-[11px] opacity-75">OT <span class="mult-holiday">2.0</span>x (<span class="rate-holiday">S$16.78</span>)</div>
+            </button>
+            <button type="button" data-type="off" class="day-type-btn px-3 py-2.5 rounded-xl border text-xs font-medium text-left transition">
+              <div class="font-semibold">ခွင့် / နားရက်</div>
+              <div class="text-[11px] opacity-75">အလုပ်မဆင်းပါ</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- OT Hours -->
+        <div id="ot-hours-section">
+          <label for="input-ot-hours" class="block text-xs font-semibold text-slate-700 mb-2">OT နာရီ (အချိန်ပို)</label>
+          <div class="flex flex-wrap gap-1.5 mb-2.5">
+            <button type="button" data-ot="0" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">0h</button>
+            <button type="button" data-ot="1" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">1h</button>
+            <button type="button" data-ot="1.5" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">1.5h</button>
+            <button type="button" data-ot="2" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">2h</button>
+            <button type="button" data-ot="3" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">3h</button>
+            <button type="button" data-ot="4" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">4h</button>
+            <button type="button" data-ot="8" class="quick-ot-btn px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 hover:bg-slate-50">8h</button>
+          </div>
+          <input id="input-ot-hours" type="number" min="0" max="24" step="0.5" value="0" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Note -->
+        <div>
+          <label for="input-day-note" class="block text-xs font-semibold text-slate-700 mb-1.5">မှတ်ချက် (မထည့်လည်းရ)</label>
+          <input id="input-day-note" type="text" placeholder="ဥပမာ - ညဆိုင်း၊ ပစ္စည်းစစ်" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- Live Day Preview -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center justify-between text-xs">
+          <span class="text-slate-600">ယနေ့ OT ကြေး ခန့်မှန်း:</span>
+          <span id="modal-day-ot-preview" class="text-sm font-bold text-indigo-600 tabular-nums">0 Ks</span>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+        <button id="btn-delete-day" type="button" class="px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 rounded-lg transition">ဖျက်မည်</button>
+        <div class="flex items-center gap-2">
+          <button id="btn-cancel-day" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">မလုပ်တော့ပါ</button>
+          <button id="btn-save-day" type="button" class="px-4 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">သိမ်းမည်</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden max-h-[90vh] flex flex-col">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">လစာနှင့် OT နှုန်းထား သတ်မှတ်ချက်</h3>
+          <p class="text-xs text-slate-500">သင့်အလုပ်ခွင် စည်းမျဉ်းအတိုင်း ချိန်ညှိနိုင်ပါသည်</p>
+        </div>
+        <button id="btn-close-settings" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4 overflow-y-auto custom-scroll">
+        <!-- Currency & Pay Mode -->
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="set-currency" class="block text-xs font-semibold text-slate-700 mb-1">ငွေကြေး</label>
+            <select id="set-currency" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Ks">Ks (မြန်မာကျပ်)</option>
+              <option value="S$">S$ (SGD)</option>
+              <option value="฿">฿ (THB)</option>
+              <option value="$">$ (USD)</option>
+            </select>
+          </div>
+          <div>
+            <label for="set-pay-mode" class="block text-xs font-semibold text-slate-700 mb-1">လစာတွက်နည်း</label>
+            <select id="set-pay-mode" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="monthly">လစဉ်ပုံသေလစာ</option>
+              <option value="daily">နေ့စား (ဆင်းရက်အလိုက်)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Salary / Daily Wage -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label id="label-base-amount" for="set-base-amount" class="block text-xs font-semibold text-slate-700 mb-1">အခြေခံလစာ</label>
+            <input id="set-base-amount" type="number" min="0" step="any" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="set-std-days" class="block text-xs font-semibold text-slate-700 mb-1">တစ်လ အလုပ်ရက်</label>
+            <input id="set-std-days" type="number" min="1" max="31" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="set-std-hours" class="block text-xs font-semibold text-slate-700 mb-1">တစ်ရက် နာရီ</label>
+            <input id="set-std-hours" type="number" min="1" max="24" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <!-- Custom Hourly Rate Override -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-700">1 နာရီ အခြေခံနှုန်း (Hourly Rate)</span>
+            <span id="preview-calc-hourly" class="text-xs font-bold text-indigo-600 tabular-nums">0 Ks / နာရီ</span>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
+            <input id="set-use-custom-hourly" type="checkbox" class="rounded text-indigo-600 focus:ring-indigo-500" />
+            <span>1 နာရီနှုန်းကို ကိုယ်တိုင်သီးသန့်သတ်မှတ်မည်</span>
+          </label>
+          <input id="set-custom-hourly" type="number" min="0" step="any" placeholder="ဥပမာ - 2000" class="hidden w-full px-3 py-2 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+
+        <!-- OT Cutoff Period -->
+        <div class="bg-indigo-50/70 rounded-xl p-3 border border-indigo-100 space-y-2">
+          <div class="text-xs font-semibold text-indigo-900">OT စာရင်းတွက်ချက်သည့် ရက်ပိုင်း (Cutoff Period)</div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label for="set-ot-start-day" class="block text-[11px] text-slate-600 mb-1">စတင်ရက် (ယခင်လ)</label>
+              <input id="set-ot-start-day" type="number" min="1" max="31" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="set-ot-end-day" class="block text-[11px] text-slate-600 mb-1">ပိတ်ရက် (နောက်လ)</label>
+              <input id="set-ot-end-day" type="number" min="1" max="31" class="w-full px-3 py-1.5 text-sm border border-slate-300 rounded-xl bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- OT Multipliers -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-2">OT မြှောက်နှုန်းများ (Multipliers)</label>
+          <div class="grid grid-cols-3 gap-3">
+            <div>
+              <label for="set-mult-weekday" class="block text-[11px] text-slate-500 mb-1">ပုံမှန်ရက် (x)</label>
+              <input id="set-mult-weekday" type="number" min="0" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="set-mult-weekend" class="block text-[11px] text-slate-500 mb-1">ပိတ်ရက် (x)</label>
+              <input id="set-mult-weekend" type="number" min="0" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="set-mult-holiday" class="block text-[11px] text-slate-500 mb-1">ရုံးပိတ်ရက် (x)</label>
+              <input id="set-mult-holiday" type="number" min="0" step="0.1" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button id="btn-cancel-settings" type="button" class="px-4 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 transition">မလုပ်တော့ပါ</button>
+        <button id="btn-save-settings" type="button" class="px-4 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700 transition">သိမ်းဆည်းမည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirm Modal (for Clear Month / Auto Fill) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full shadow-xl border border-slate-200 p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div id="confirm-icon-wrap" class="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirm-title" class="text-sm font-bold text-slate-900">အတည်ပြုပါ</h3>
+          <p id="confirm-message" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btn-confirm-cancel" type="button" class="px-3.5 py-2 text-xs font-medium text-slate-600 bg-white border border-slate-300 rounded-lg hover:bg-slate-50">မလုပ်တော့ပါ</button>
+        <button id="btn-confirm-ok" type="button" class="px-3.5 py-2 text-xs font-medium text-white bg-indigo-600 rounded-lg hover:bg-indigo-700">သေချာပါသည်</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-medium shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">သိမ်းဆည်းပြီးပါပြီ</span>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'mm_ot_tracker_v3';
+      const MYANMAR_MONTHS = [
+        'ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်',
+        'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'
+      ];
+
+      const DEFAULT_SETTINGS = {
+        currency: 'S$',
+        payMode: 'monthly', // 'monthly' | 'daily'
+        baseAmount: 1600,
+        stdDays: 26,
+        stdHours: 8,
+        useCustomHourly: true,
+        customHourly: 8.39,
+        multWeekday: 1.5,
+        multWeekend: 2.0,
+        multHoliday: 2.0,
+        otStartDay: 18,
+        otEndDay: 17
+      };
+
+      const now = new Date();
+      let state = {
+        year: now.getFullYear(),
+        month: now.getMonth(), // 0-11
+        settings: { ...DEFAULT_SETTINGS },
+        entries: {} // key: 'YYYY-MM-DD' -> { type: 'work'|'weekend'|'holiday'|'off', otHours: number, note: string }
+      };
+
+      let activeDateKey = null;
+      let selectedDayType = 'work';
+      let chartInstance = null;
+      let pendingConfirmAction = null;
+      let toastTimer = null;
+
+      // Storage helpers
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+            if (parsed.entries && typeof parsed.entries === 'object') state.entries = parsed.entries;
+          } else {
+            const oldRaw = localStorage.getItem('mm_ot_tracker_v2') || localStorage.getItem('mm_ot_tracker_v1');
+            if (oldRaw) {
+              const oldParsed = JSON.parse(oldRaw);
+              if (oldParsed.entries && typeof oldParsed.entries === 'object') state.entries = oldParsed.entries;
+            }
+          }
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            settings: state.settings,
+            entries: state.entries
+          }));
+        } catch (e) {
+          // Ignore storage errors
+        }
+      }
+
+      // Math & Formatting helpers
+      function getHourlyRate(s = state.settings) {
+        if (s.useCustomHourly && Number(s.customHourly) > 0) {
+          return Number(s.customHourly);
+        }
+        const stdHours = Math.max(1, Number(s.stdHours) || 8);
+        const stdDays = Math.max(1, Number(s.stdDays) || 26);
+        const base = Math.max(0, Number(s.baseAmount) || 0);
+        if (s.payMode === 'daily') {
+          return base / stdHours;
+        }
+        return base / (stdDays * stdHours);
+      }
+
+      function getMultiplier(type, s = state.settings) {
+        if (type === 'work') return Number(s.multWeekday) || 0;
+        if (type === 'weekend') return Number(s.multWeekend) || 0;
+        if (type === 'holiday') return Number(s.multHoliday) || 0;
+        return 0;
+      }
+
+      function getOtHourlyForType(type, s = state.settings) {
+        const rate = getHourlyRate(s) * getMultiplier(type, s);
+        return Math.round(rate * 100) / 100;
+      }
+
+      function calcDayOtPay(entry) {
+        if (!entry || entry.type === 'off') return 0;
+        const hrs = Math.max(0, Number(entry.otHours) || 0);
+        return hrs * getOtHourlyForType(entry.type);
+      }
+
+      function formatMoney(val) {
+        const cur = state.settings.currency || 'S$';
+        if (cur === 'Ks') {
+          const rounded = Math.round(val);
+          return `${rounded.toLocaleString('en-US')} Ks`;
+        }
+        const formatted = Number(val).toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+        return `${cur}${formatted}`;
+      }
+
+      function getCycleRange(year = state.year, month = state.month, s = state.settings) {
+        const startDay = Math.max(1, Math.min(31, Number(s.otStartDay) || 18));
+        const endDay = Math.max(1, Math.min(31, Number(s.otEndDay) || 17));
+        // Cycle ending in (year, month) starts in previous month on startDay
+        const prevMonthDays = new Date(year, month, 0).getDate();
+        const actualStartDay = Math.min(startDay, prevMonthDays);
+        const startDate = new Date(year, month - 1, actualStartDay);
+
+        const currMonthDays = new Date(year, month + 1, 0).getDate();
+        const actualEndDay = Math.min(endDay, currMonthDays);
+        const endDate = new Date(year, month, actualEndDay);
+        return { startDate, endDate };
+      }
+
+      function getCycleDates() {
+        const { startDate, endDate } = getCycleRange();
+        const dates = [];
+        const cur = new Date(startDate);
+        while (cur <= endDate) {
+          dates.push(new Date(cur));
+          cur.setDate(cur.getDate() + 1);
+        }
+        return dates;
+      }
+
+      function pad2(n) {
+        return String(n).padStart(2, '0');
+      }
+
+      function dateKey(y, m, d) {
+        return `${y}-${pad2(m + 1)}-${pad2(d)}`;
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        document.getElementById('toast-msg').textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 2600);
+      }
+
+      // Compute cycle stats (e.g. 17th to 18th)
+      function getMonthStats() {
+        const cycleDates = getCycleDates();
+        let workdays = 0;
+        let offDays = 0;
+        let weekdayOt = 0;
+        let weekendOt = 0;
+        let holidayOt = 0;
+        let totalOtPay = 0;
+        const monthLogs = [];
+
+        for (const dt of cycleDates) {
+          const d = dt.getDate();
+          const key = dateKey(dt.getFullYear(), dt.getMonth(), d);
+          const entry = state.entries[key];
+          if (!entry) continue;
+
+          const otHrs = Math.max(0, Number(entry.otHours) || 0);
+          const otPay = calcDayOtPay(entry);
+
+          if (entry.type === 'off') {
+            offDays++;
+          } else {
+            workdays++;
+            if (entry.type === 'work') weekdayOt += otHrs;
+            else if (entry.type === 'weekend') weekendOt += otHrs;
+            else if (entry.type === 'holiday') holidayOt += otHrs;
+            totalOtPay += otPay;
+          }
+
+          monthLogs.push({ key, day: d, monthIdx: dt.getMonth(), entry, otPay });
+        }
+
+        const totalOtHours = weekdayOt + weekendOt + holidayOt;
+        const basePay = state.settings.payMode === 'daily'
+          ? workdays * (Number(state.settings.baseAmount) || 0)
+          : (Number(state.settings.baseAmount) || 0);
+
+        const totalPay = basePay + totalOtPay;
+
+        return {
+          daysInMonth: cycleDates.length,
+          workdays,
+          offDays,
+          weekdayOt,
+          weekendOt,
+          holidayOt,
+          totalOtHours,
+          totalOtPay,
+          basePay,
+          totalPay,
+          monthLogs
+        };
+      }
+
+      // Render KPIs
+      function renderKPIs(stats) {
+        document.getElementById('kpi-workdays').textContent = `${stats.workdays} ရက်`;
+        document.getElementById('kpi-workdays-sub').textContent = `ခွင့်/နားရက် ${stats.offDays} ရက်`;
+        document.getElementById('kpi-ot-hours').textContent = `${Number(stats.totalOtHours.toFixed(1))} နာရီ`;
+        document.getElementById('kpi-ot-hours-sub').textContent = `ပုံမှန် ${Number(stats.weekdayOt.toFixed(1))}h • ပိတ်ရက် ${Number((stats.weekendOt + stats.holidayOt).toFixed(1))}h`;
+        document.getElementById('kpi-ot-pay').textContent = formatMoney(stats.totalOtPay);
+        document.getElementById('kpi-hourly-rate').textContent = `1x: ${formatMoney(getHourlyRate())} • 1.5x: ${formatMoney(getOtHourlyForType('work'))} • 2x: ${formatMoney(getOtHourlyForType('weekend'))}`;
+        document.getElementById('kpi-total-pay').textContent = formatMoney(stats.totalPay);
+        document.getElementById('kpi-base-pay-sub').textContent = `အခြေခံလစာ: ${formatMoney(stats.basePay)}`;
+      }
+
+      // Render Calendar for active OT cycle (e.g., 17th to 18th)
+      function renderCalendar() {
+        const { startDate, endDate } = getCycleRange();
+        const startLabel = `${MYANMAR_MONTHS[startDate.getMonth()]} ${startDate.getDate()}`;
+        const endLabel = `${MYANMAR_MONTHS[endDate.getMonth()]} ${endDate.getDate()}`;
+        document.getElementById('calendar-month-label').textContent =
+          `${startLabel} – ${endLabel}, ${endDate.getFullYear()}`;
+
+        const grid = document.getElementById('calendar-grid');
+        grid.innerHTML = '';
+
+        const firstDay = startDate.getDay(); // 0=Sun
+        const cycleDates = getCycleDates();
+        const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+
+        // Blank leading cells
+        for (let i = 0; i < firstDay; i++) {
+          const blank = document.createElement('div');
+          blank.className = 'h-16 sm:h-20 rounded-xl bg-slate-50/60';
+          grid.appendChild(blank);
+        }
+
+        cycleDates.forEach((dt, idx) => {
+          const d = dt.getDate();
+          const key = dateKey(dt.getFullYear(), dt.getMonth(), d);
+          const entry = state.entries[key];
+          const isToday = key === todayKey;
+          const showMonthTag = idx === 0 || d === 1;
+          const dayLabel = showMonthTag ? `${d} ${MYANMAR_MONTHS[dt.getMonth()].slice(0, 3)}` : `${d}`;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.dateKey = key;
+
+          let bgClass = 'bg-white border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/30';
+          let badgeHtml = '';
+
+          if (entry) {
+            const hrs = Number(entry.otHours) || 0;
+            if (entry.type === 'work') {
+              if (hrs > 0) {
+                bgClass = 'bg-indigo-50 border-indigo-200 hover:border-indigo-400';
+                badgeHtml = `<span class="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-600 text-white">+${hrs}h</span>`;
+              } else {
+                bgClass = 'bg-emerald-50 border-emerald-200 hover:border-emerald-400';
+                badgeHtml = `<span class="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-medium rounded bg-emerald-600 text-white">ဆင်း</span>`;
+              }
+            } else if (entry.type === 'weekend') {
+              bgClass = 'bg-amber-50 border-amber-200 hover:border-amber-400';
+              badgeHtml = `<span class="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-500 text-white">${hrs > 0 ? `+${hrs}h` : 'ပိတ်ရက်'}</span>`;
+            } else if (entry.type === 'holiday') {
+              bgClass = 'bg-rose-50 border-rose-200 hover:border-rose-400';
+              badgeHtml = `<span class="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-500 text-white">${hrs > 0 ? `+${hrs}h` : 'ရုံးပိတ်'}</span>`;
+            } else if (entry.type === 'off') {
+              bgClass = 'bg-slate-100 border-slate-200 hover:border-slate-300';
+              badgeHtml = `<span class="mt-1 inline-block px-1.5 py-0.5 text-[10px] font-medium rounded bg-slate-400 text-white">နား</span>`;
+            }
+          }
+
+          btn.className = `h-16 sm:h-20 p-1.5 sm:p-2 rounded-xl border flex flex-col items-center justify-start transition relative ${bgClass} ${isToday ? 'ring-2 ring-indigo-500 ring-offset-1' : ''}`;
+          btn.innerHTML = `
+            <span class="text-[11px] sm:text-xs font-semibold ${isToday ? 'text-indigo-700' : 'text-slate-700'}">${dayLabel}</span>
+            ${badgeHtml}
+          `;
+          grid.appendChild(btn);
+        });
+      }
+
+      // Render Chart
+      function renderChart(stats) {
+        document.getElementById('chart-badge').textContent = `${Number(stats.totalOtHours.toFixed(1))} နာရီ`;
+        const ctx = document.getElementById('ot-chart').getContext('2d');
+
+        const dataValues = [
+          Number(stats.weekdayOt.toFixed(1)),
+          Number(stats.weekendOt.toFixed(1)),
+          Number(stats.holidayOt.toFixed(1))
+        ];
+
+        if (chartInstance) {
+          chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: ['ပုံမှန်ရက် OT', 'ပိတ်ရက် OT', 'ရုံးပိတ်ရက် OT'],
+            datasets: [{
+              label: 'OT နာရီ',
+              data: dataValues,
+              backgroundColor: ['#4f46e5', '#f59e0b', '#f43f5e'],
+              borderRadius: 8,
+              barThickness: 36
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                callbacks: {
+                  label: (c) => `${c.parsed.y} နာရီ`
+                }
+              }
+            },
+            scales: {
+              y: {
+                beginAtZero: true,
+                ticks: { precision: 1 },
+                grid: { color: '#f1f5f9' }
+              },
+              x: {
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+
+      // Render Log List
+      function renderLogList(stats) {
+        const listEl = document.getElementById('log-list');
+        document.getElementById('log-count').textContent = `${stats.monthLogs.length} ခု`;
+
+        if (stats.monthLogs.length === 0) {
+          listEl.innerHTML = `
+            <div class="text-center py-8 text-xs text-slate-400">
+              ယခုလအတွက် မှတ်တမ်းမရှိသေးပါ။<br/>ပြက္ခဒိန်ပေါ်ရှိ ရက်စွဲကို နှိပ်၍ ထည့်သွင်းပါ။
+            </div>
+          `;
+          return;
+        }
+
+        const typeLabels = {
+          work: { text: 'ပုံမှန်ဆင်း', cls: 'bg-emerald-100 text-emerald-700' },
+          weekend: { text: 'ပိတ်ရက် OT', cls: 'bg-amber-100 text-amber-700' },
+          holiday: { text: 'ရုံးပိတ် OT', cls: 'bg-rose-100 text-rose-700' },
+          off: { text: 'ခွင့်/နားရက်', cls: 'bg-slate-200 text-slate-600' }
+        };
+
+        // Show newest first
+        const reversed = [...stats.monthLogs].reverse();
+        listEl.innerHTML = reversed.map(({ key, day, entry, otPay }) => {
+          const badge = typeLabels[entry.type] || typeLabels.work;
+          const hrs = Number(entry.otHours) || 0;
+          return `
+            <div data-edit-key="${key}" class="log-item flex items-center justify-between p-2.5 rounded-xl border border-slate-100 hover:border-indigo-200 hover:bg-slate-50 cursor-pointer transition">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0">${day}</div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badge.cls}">${badge.text}</span>
+                    ${hrs > 0 ? `<span class="text-xs font-semibold text-indigo-600">+${hrs}h</span>` : ''}
+                  </div>
+                  ${entry.note ? `<p class="text-[11px] text-slate-500 truncate mt-0.5">${escapeHtml(entry.note)}</p>` : ''}
+                </div>
+              </div>
+              <div class="text-right shrink-0 ml-2">
+                <div class="text-xs font-bold text-slate-800 tabular-nums">${otPay > 0 ? formatMoney(otPay) : '-'}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function renderAll() {
+        const stats = getMonthStats();
+        renderKPIs(stats);
+        renderCalendar();
+        renderChart(stats);
+        renderLogList(stats);
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+      }
+
+      // Day Modal logic
+      function openDayModal(key) {
+        activeDateKey = key;
+        const entry = state.entries[key] || { type: 'work', otHours: 0, note: '' };
+        selectedDayType = entry.type || 'work';
+
+        document.getElementById('modal-date-title').textContent = key;
+        document.getElementById('input-ot-hours').value = entry.otHours || 0;
+        document.getElementById('input-day-note').value = entry.note || '';
+
+        document.querySelectorAll('.mult-weekday').forEach(el => el.textContent = state.settings.multWeekday);
+        document.querySelectorAll('.mult-weekend').forEach(el => el.textContent = state.settings.multWeekend);
+        document.querySelectorAll('.mult-holiday').forEach(el => el.textContent = state.settings.multHoliday);
+        document.querySelectorAll('.rate-weekday').forEach(el => el.textContent = formatMoney(getOtHourlyForType('work')));
+        document.querySelectorAll('.rate-weekend').forEach(el => el.textContent = formatMoney(getOtHourlyForType('weekend')));
+        document.querySelectorAll('.rate-holiday').forEach(el => el.textContent = formatMoney(getOtHourlyForType('holiday')));
+
+        updateDayModalUI();
+
+        const modal = document.getElementById('day-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeDayModal() {
+        const modal = document.getElementById('day-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        activeDateKey = null;
+      }
+
+      function updateDayModalUI() {
+        document.querySelectorAll('.day-type-btn').forEach(btn => {
+          const isSelected = btn.dataset.type === selectedDayType;
+          btn.className = `day-type-btn px-3 py-2.5 rounded-xl border text-xs font-medium text-left transition ${
+            isSelected
+              ? 'border-indigo-600 bg-indigo-50 text-indigo-700 ring-1 ring-indigo-600'
+              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`;
+        });
+
+        const otSection = document.getElementById('ot-hours-section');
+        if (selectedDayType === 'off') {
+          otSection.classList.add('opacity-40', 'pointer-events-none');
+        } else {
+          otSection.classList.remove('opacity-40', 'pointer-events-none');
+        }
+
+        const hrs = Math.max(0, Number(document.getElementById('input-ot-hours').value) || 0);
+        const previewPay = calcDayOtPay({ type: selectedDayType, otHours: hrs });
+        document.getElementById('modal-day-ot-preview').textContent = formatMoney(previewPay);
+      }
+
+      // Settings Modal logic
+      function openSettingsModal() {
+        const s = state.settings;
+        document.getElementById('set-currency').value = s.currency;
+        document.getElementById('set-pay-mode').value = s.payMode;
+        document.getElementById('set-base-amount').value = s.baseAmount;
+        document.getElementById('set-std-days').value = s.stdDays;
+        document.getElementById('set-std-hours').value = s.stdHours;
+        document.getElementById('set-use-custom-hourly').checked = !!s.useCustomHourly;
+        document.getElementById('set-custom-hourly').value = s.customHourly;
+        document.getElementById('set-ot-start-day').value = s.otStartDay || 18;
+        document.getElementById('set-ot-end-day').value = s.otEndDay || 17;
+        document.getElementById('set-mult-weekday').value = s.multWeekday;
+        document.getElementById('set-mult-weekend').value = s.multWeekend;
+        document.getElementById('set-mult-holiday').value = s.multHoliday;
+
+        updateSettingsPreview();
+        const modal = document.getElementById('settings-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeSettingsModal() {
+        const modal = document.getElementById('settings-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateSettingsPreview() {
+        const mode = document.getElementById('set-pay-mode').value;
+        document.getElementById('label-base-amount').textContent =
+          mode === 'daily' ? 'တစ်ရက်လုပ်ခ' : 'အခြေခံလစာ';
+
+        const useCustom = document.getElementById('set-use-custom-hourly').checked;
+        const customInput = document.getElementById('set-custom-hourly');
+        if (useCustom) customInput.classList.remove('hidden');
+        else customInput.classList.add('hidden');
+
+        const tempSettings = {
+          currency: document.getElementById('set-currency').value,
+          payMode: mode,
+          baseAmount: Number(document.getElementById('set-base-amount').value) || 0,
+          stdDays: Number(document.getElementById('set-std-days').value) || 26,
+          stdHours: Number(document.getElementById('set-std-hours').value) || 8,
+          useCustomHourly: useCustom,
+          customHourly: Number(customInput.value) || 0
+        };
+        const hr = getHourlyRate(tempSettings);
+        const cur = tempSettings.currency;
+        const txt = cur === 'Ks' ? `${Math.round(hr).toLocaleString('en-US')} Ks / နာရီ` : `${cur}${Number(hr).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} / နာရီ`;
+        document.getElementById('preview-calc-hourly').textContent = txt;
+      }
+
+      // Confirm Modal logic
+      function openConfirm(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        pendingConfirmAction = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirm() {
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        pendingConfirmAction = null;
+      }
+
+      // CSV Export
+      function exportCSV() {
+        const stats = getMonthStats();
+        const header = ['Date', 'Type', 'OT_Hours', 'OT_Pay', 'Note'];
+        const rows = stats.monthLogs.map(({ key, entry, otPay }) => [
+          key,
+          entry.type,
+          entry.otHours || 0,
+          Number(otPay).toFixed(2),
+          `"${String(entry.note || '').replace(/"/g, '""')}"`
+        ]);
+        const csvContent = '\uFEFF' + [header.join(','), ...rows.map(r => r.join(','))].join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ot-report-${state.year}-${pad2(state.month + 1)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('CSV ဖိုင် ထုတ်ယူပြီးပါပြီ');
+      }
+
+      // Event Listeners
+      function initEvents() {
+        document.getElementById('btn-prev-month').addEventListener('click', () => {
+          state.month--;
+          if (state.month < 0) { state.month = 11; state.year--; }
+          renderAll();
+        });
+
+        document.getElementById('btn-next-month').addEventListener('click', () => {
+          state.month++;
+          if (state.month > 11) { state.month = 0; state.year++; }
+          renderAll();
+        });
+
+        document.getElementById('calendar-grid').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-date-key]');
+          if (btn) openDayModal(btn.dataset.dateKey);
+        });
+
+        document.getElementById('log-list').addEventListener('click', (e) => {
+          const item = e.target.closest('.log-item[data-edit-key]');
+          if (item) openDayModal(item.dataset.editKey);
+        });
+
+        // Day modal controls
+        document.getElementById('btn-close-day-modal').addEventListener('click', closeDayModal);
+        document.getElementById('btn-cancel-day').addEventListener('click', closeDayModal);
+
+        document.getElementById('day-type-options').addEventListener('click', (e) => {
+          const btn = e.target.closest('.day-type-btn');
+          if (!btn) return;
+          selectedDayType = btn.dataset.type;
+          if (selectedDayType === 'off') {
+            document.getElementById('input-ot-hours').value = 0;
+          }
+          updateDayModalUI();
+        });
+
+        document.querySelectorAll('.quick-ot-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('input-ot-hours').value = btn.dataset.ot;
+            updateDayModalUI();
+          });
+        });
+
+        document.getElementById('input-ot-hours').addEventListener('input', updateDayModalUI);
+
+        document.getElementById('btn-save-day').addEventListener('click', () => {
+          if (!activeDateKey) return;
+          const otHours = selectedDayType === 'off'
+            ? 0
+            : Math.max(0, Number(document.getElementById('input-ot-hours').value) || 0);
+          const note = document.getElementById('input-day-note').value.trim();
+
+          state.entries[activeDateKey] = {
+            type: selectedDayType,
+            otHours,
+            note
+          };
+          saveState();
+          closeDayModal();
+          renderAll();
+          showToast('မှတ်တမ်းသိမ်းဆည်းပြီးပါပြီ');
+        });
+
+        document.getElementById('btn-delete-day').addEventListener('click', () => {
+          if (!activeDateKey) return;
+          delete state.entries[activeDateKey];
+          saveState();
+          closeDayModal();
+          renderAll();
+          showToast('မှတ်တမ်းဖျက်ပြီးပါပြီ');
+        });
+
+        // Settings modal controls
+        document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
+        document.getElementById('btn-close-settings').addEventListener('click', closeSettingsModal);
+        document.getElementById('btn-cancel-settings').addEventListener('click', closeSettingsModal);
+
+        ['set-currency', 'set-pay-mode', 'set-base-amount', 'set-std-days', 'set-std-hours', 'set-use-custom-hourly', 'set-custom-hourly'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateSettingsPreview);
+          document.getElementById(id).addEventListener('change', updateSettingsPreview);
+        });
+
+        document.getElementById('btn-save-settings').addEventListener('click', () => {
+          state.settings = {
+            currency: document.getElementById('set-currency').value,
+            payMode: document.getElementById('set-pay-mode').value,
+            baseAmount: Math.max(0, Number(document.getElementById('set-base-amount').value) || 0),
+            stdDays: Math.max(1, Math.min(31, Number(document.getElementById('set-std-days').value) || 26)),
+            stdHours: Math.max(1, Math.min(24, Number(document.getElementById('set-std-hours').value) || 8)),
+            useCustomHourly: document.getElementById('set-use-custom-hourly').checked,
+            customHourly: Math.max(0, Number(document.getElementById('set-custom-hourly').value) || 0),
+            otStartDay: Math.max(1, Math.min(31, Number(document.getElementById('set-ot-start-day').value) || 18)),
+            otEndDay: Math.max(1, Math.min(31, Number(document.getElementById('set-ot-end-day').value) || 17)),
+            multWeekday: Math.max(0, Number(document.getElementById('set-mult-weekday').value) || 0),
+            multWeekend: Math.max(0, Number(document.getElementById('set-mult-weekend').value) || 0),
+            multHoliday: Math.max(0, Number(document.getElementById('set-mult-holiday').value) || 0)
+          };
+          saveState();
+          closeSettingsModal();
+          renderAll();
+          showToast('နှုန်းထားများ သိမ်းဆည်းပြီးပါပြီ');
+        });
+
+        // Auto-fill weekdays in current cycle
+        document.getElementById('btn-auto-fill').addEventListener('click', () => {
+          openConfirm(
+            'ပုံမှန်ရုံးတက်ရက်များ ဖြည့်မည်',
+            'ယခုရက်ပိုင်းအတွင်း တနင်္လာမှ စနေနေ့အထိ မှတ်တမ်းမရှိသေးသော ရက်များကို ပုံမှန်အလုပ်ဆင်းရက်အဖြစ် ဖြည့်သွင်းမည်လား။',
+            () => {
+              const cycleDates = getCycleDates();
+              let added = 0;
+              for (const dt of cycleDates) {
+                if (dt.getDay() !== 0) { // Mon-Sat
+                  const key = dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+                  if (!state.entries[key]) {
+                    state.entries[key] = { type: 'work', otHours: 0, note: '' };
+                    added++;
+                  }
+                }
+              }
+              saveState();
+              renderAll();
+              showToast(`အလုပ်ဆင်းရက် ${added} ရက် ထည့်သွင်းပြီးပါပြီ`);
+            }
+          );
+        });
+
+        // Clear current cycle
+        document.getElementById('btn-clear-month').addEventListener('click', () => {
+          openConfirm(
+            'ယခုစာရင်း ရှင်းလင်းမည်',
+            'ယခုရက်ပိုင်းအတွင်း မှတ်တမ်းတင်ထားသမျှကို ဖျက်ပစ်မည်လား။',
+            () => {
+              const cycleDates = getCycleDates();
+              for (const dt of cycleDates) {
+                const key = dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate());
+                delete state.entries[key];
+              }
+              saveState();
+              renderAll();
+              showToast('ယခုစာရင်း ရှင်းလင်းပြီးပါပြီ');
+            }
+          );
+        });
+
+        // Confirm modal buttons
+        document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirm);
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          if (pendingConfirmAction) pendingConfirmAction();
+          closeConfirm();
+        });
+
+        // Export CSV
+        document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      }
+
+      loadState();
+      initEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
