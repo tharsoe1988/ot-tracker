@@ -377,7 +377,6 @@
         </button>
         <div class="text-center min-w-0">
           <h2 id="calendar-month-label" class="text-sm sm:text-base font-bold tracking-tight truncate">2026 ဒီဇင်ဘာ</h2>
-          <p class="text-[10px]" style="color: var(--sub)">ဘယ်/ညာ ပွတ်ဆွဲပြီး လပြောင်းနိုင်</p>
         </div>
         <button id="btn-next-month" type="button" class="icon-chip shrink-0" aria-label="နောက်လ">
           <i data-lucide="chevron-right" class="w-4 h-4"></i>
@@ -938,6 +937,20 @@
         const endDate = new Date(year, month, Math.min(ed, new Date(year, month + 1, 0).getDate()));
         return { startDate, endDate };
       }
+      function jumpToTodayCycle(refDate = new Date()) {
+        const sd = Math.max(1, Math.min(31, Number(state.settings.otStartDay) || 18));
+        const ed = Math.max(1, Math.min(31, Number(state.settings.otEndDay) || 17));
+        let y = refDate.getFullYear();
+        let m = refDate.getMonth();
+        const d = refDate.getDate();
+        // Cross-month cycle (e.g. 18 -> 17): if today >= start day, it belongs to next month's cycle
+        if (sd > ed && d >= sd) {
+          m += 1;
+          if (m > 11) { m = 0; y += 1; }
+        }
+        state.year = y;
+        state.month = m;
+      }
       function getCycleDates(year = state.year, month = state.month) {
         const { startDate, endDate } = getCycleRange(year, month);
         const list = [];
@@ -1045,7 +1058,8 @@
           `${MYANMAR_MONTHS[startDate.getMonth()]} ${startDate.getDate()} – ${MYANMAR_MONTHS[endDate.getMonth()]} ${endDate.getDate()}`;
         const grid = document.getElementById('calendar-grid');
         grid.innerHTML = '';
-        const todayKey = dateKey(now.getFullYear(), now.getMonth(), now.getDate());
+        const tNow = new Date();
+        const todayKey = dateKey(tNow.getFullYear(), tNow.getMonth(), tNow.getDate());
         for (let i = 0; i < startDate.getDay(); i++) {
           const b = document.createElement('div');
           b.className = 'cal-cell cal-empty opacity-40 pointer-events-none';
@@ -1091,7 +1105,7 @@
           const ph = phName
             ? `<span class="absolute top-1 left-1 px-1 rounded bg-rose-500 text-white text-[7.5px] font-bold leading-tight">PH</span>` : '';
 
-          btn.className = `cal-cell relative flex flex-col items-center justify-center p-0.5 ${extra} ${isToday ? 'ring-2 ring-indigo-500' : ''}`;
+          btn.className = `cal-cell relative flex flex-col items-center justify-center p-0.5 ${extra} ${isToday ? 'ring-2 ring-indigo-500 shadow-md shadow-indigo-500/25' : ''}`;
           btn.innerHTML = `${ph}${night}<span class="text-[11px] font-bold leading-none ${isToday ? 'text-indigo-500' : (phName ? 'text-rose-500' : '')}">${label}</span>${pill}`;
           grid.appendChild(btn);
         });
@@ -1601,7 +1615,7 @@
         }, { passive: true });
       }
 
-      loadState(); applyTheme(state.theme); initEvents(); renderAll();
+      loadState(); jumpToTodayCycle(); applyTheme(state.theme); initEvents(); renderAll();
     })();
   </script>
 </body>
